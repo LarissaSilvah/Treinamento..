@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treinamento - Treinamento & Simulações Corporativas</title>
+   
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        corp: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        },
+                        emerald: {
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- React, ReactDOM e Babel Standalone -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Estilos Personalizados e Animações -->
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .dark .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .pulse-subtle {
+            animation: pulseGlow 2s infinite alternate;
+        }
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.4); }
+            100% { box-shadow: 0 0 0 12px rgba(2, 132, 199, 0); }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #root, nav, footer, button, input, label { display: none !important; }
+            .printable-cert, .printable-cert * { visibility: visible; }
+            .printable-cert { position: absolute; left: 0; top: 0; width: 100%; border: none !important; shadow: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const soundEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playClick() {
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(300, this.ctx.currentTime + 0.05);
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.05);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.05);
+                } catch(e) {}
+            },
+            playSuccess() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    gain.connect(this.ctx.destination);
+
+                    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + (idx * 0.08));
+                        osc.connect(gain);
+                        osc.start(now + (idx * 0.08));
+                        osc.stop(now + (idx * 0.08) + 0.12);
+                    });
+                } catch(e) {}
+            },
+            playAlert() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.setValueAtTime(180, now + 0.1);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch(e) {}
+            }
+        };
+
+        const { useState, useEffect, useRef } = React;
+
+        const EMAIL_SIM_DATA = [
+            {
+                id: 'email-1',
+                senderName: 'Suporte de TI Corp',
+                senderEmail: 'suporte-ti@empresa-security-update.com',
+                realEmail: 'suporte-ti@empresa-security-update.com',
+                subject: 'URGENTE: Atualização Obrigatória de Senha do Domínio',
+                date: 'Hoje, 09:14',
+                isPhishing: true,
+                body: `Prezado colaborador,\n\nIdentificamos uma tentativa de acesso não autorizada em sua conta corporativa. Por razões de conformidade e segurança com a LGPD, você deve redefinir sua senha corporativa nas próximas 2 horas para evitar o bloqueio da sua estação de trabalho.\n\nPor favor, clique no link abaixo para validar suas credenciais imediatas:\nhttp://login.empresa-security-update.com/reset-password\n\nAtenciosamente,\nDepartamento de Segurança da Informação.`,
+                redFlags: [
+                    'Domínio do remetente falso (@empresa-security-update.com em vez do oficial @suaempresa.com.br)',
+                    'Urgência excessiva gerando pressão psicológica (2 horas para bloqueio)',
+                    'Link HTTP inseguro apontando para um site externo não certificado'
+                ],
+                explanation: 'Ameaça de Phishing Clássica! Ataques de Engenharia Social utilizam gatilhos de medo e urgência com domínios parecidos para roubar credenciais.'
+            },
+            {
+                id: 'email-2',
+                senderName: 'Diretoria de RH',
+                senderEmail: 'rh@suaempresa.com.br',
+                realEmail: 'rh@suaempresa.com.br',
+                subject: 'Pesquisa de Clima Organizacional 2026',
+                date: 'Hoje, 10:30',
+                isPhishing: false,
+                body: `Olá time,\n\nEstamos iniciando a nossa Pesquisa de Clima anual para ouvir as opiniões e sugestões de melhoria de todos os setores.\n\nA pesquisa é totalmente anônima e leva menos de 5 minutos. O formulário oficial está disponível no Portal Interno (Intranet).\n\nAgradecemos a sua colaboração para construir um ambiente cada vez melhor.\n\nAbraços,\nEquipe de DHO & RH.`,
+                redFlags: [],
+                explanation: 'E-mail Legítimo! O remetente possui o domínio oficial da empresa, não solicita senhas diretas e orienta o acesso através da intranet oficial.'
+            },
+            {
+                id: 'email-3',
+                senderName: 'Carlos - Financeiro / CEO Direct',
+                senderEmail: 'ceo.office.direct@gmail.com',
+                realEmail: 'ceo.office.direct@gmail.com',
+                subject: 'TRANSFERÊNCIA PIX CONFIDENCIAL - Projeto Alpha',
+                date: 'Hoje, 11:45',
+                isPhishing: true,
+                body: `Oi, estou em uma reunião externa com investidores e preciso aprovar uma entrada do fornecedor urgente do Projeto Alpha. Nosso sistema de token está fora do ar no meu celular.\n\nFaça um PIX de R$ 14.500,00 para a chave chave-temp@pagamentos-express.com agora mesmo. Não comente com ninguém pois o projeto é confidencial. Depois te reembolsamos no caixa.\n\nConto com seu sigilo.`,
+                redFlags: [
+                    'Uso de e-mail pessoal (@gmail.com) se passando pela diretoria',
+                    'Pedido fora do processo oficial de compliance e aprovação financeira',
+                    'Solicitação de sigilo absoluto para impedir dupla checagem com o time'
+                ],
+                explanation: 'Golpe do Falso CEO (BEC - Business Email Compromise)! Executivos nunca usam e-mails pessoais nem pedem transferências ignorando o fluxo financeiro.'
+            }
+        ];
+
+        const DIALOGUE_SIM_DATA = {
+            title: 'Simulador de Atendimento: Cliente em Situação de Crise',
+            description: 'Você é o responsável pelo atendimento. O cliente executivo Roberto teve a sua integração de sistema interrompida durante o horário de pico.',
+            initialState: {
+                patience: 35,
+                satisfaction: 20,
+                status: 'Irritado e Frustrado',
+                nodeId: 'start'
+            },
+            nodes: {
+                start: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: 'Isso é um absurdo! Nossa operação inteira parou por causa dessa instabilidade do sistema de vocês. Estou perdendo R$ 50 mil por hora! Quem vai se responsabilizar por esse prejuízo?',
+                    options: [
+                        {
+                            text: 'Acalme-se, senhor. Está no contrato que instabilidades operacionais podem acontecer. Você leu os termos?',
+                            nextId: 'bad_reply_1',
+                            patienceDelta: -25,
+                            satisfactionDelta: -20,
+                            feedback: 'Falta total de empatia! Confrontar o cliente irritado citando regras contratuais piora o conflito.'
+                        },
+                        {
+                            text: 'Compreendo perfeitamente a gravidade, Roberto. Peço desculpas pelo impacto direto no seu negócio. Já acionei nossa equipe de engenharia prioritária. Posso checar com você o status em 10 minutos?',
+                            nextId: 'good_reply_1',
+                            patienceDelta: +25,
+                            satisfactionDelta: +30,
+                            feedback: 'Excelente! Técnica de Escuta Ativa, empatia e plano de ação com tempo determinado.'
+                        },
+                        {
+                            text: 'Não é culpa da minha equipe, o servidor da nuvem que caiu geral. Tem que esperar a AWS arrumar.',
+                            nextId: 'neutral_reply_1',
+                            patienceDelta: -10,
+                            satisfactionDelta: -10,
+                            feedback: 'Transferir a responsabilidade para terceiros transmite falta de compromisso e maturidade corporativa.'
+                        }
+                    ]
+                },
+                bad_reply_1: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: 'O quê?! Você está me mandando ter calma e ler contrato enquanto minha empresa está parada?! Quero falar com o CEO da sua empresa AGORA ou vou cancelar a conta e acionar o jurídico!',
+                    options: [
+                        {
+                            text: 'Vou abrir um chamado interno com urgência máxima e manter o senhor em cópia em cada atualização.',
+                            nextId: 'recovery_attempt',
+                            patienceDelta: +10,
+                            satisfactionDelta: +10,
+                            feedback: 'Tentativa razoável de contenção, mas o cliente já perdeu a confiança no seu atendimento.'
+                        },
+                        {
+                            text: 'Se o senhor quiser cancelar, precisaremos aplicar a multa rescisória contratual.',
+                            nextId: 'catastrophe',
+                            patienceDelta: -30,
+                            satisfactionDelta: -20,
+                            feedback: 'Desastroso! A conta foi cancelada e a reputação da empresa foi gravemente danificada.'
+                        }
+                    ]
+                },
+                good_reply_1: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: 'Certo... Aprecio a transparência. Mas preciso ter a garantia de que não vou perder os dados das transações das últimas 2 horas. Você consegue me confirmar isso?',
+                    options: [
+                        {
+                            text: 'Sim! Nosso sistema possui backup em tempo real a cada 30 segundos. Nenhum dado foi perdido e o serviço está retornando agora mesmo.',
+                            nextId: 'success_end',
+                            patienceDelta: +35,
+                            satisfactionDelta: +40,
+                            feedback: 'Perfeito! Transmitiu segurança técnica, resolveu a dor principal e reteve o cliente com excelência.'
+                        },
+                        {
+                            text: 'Acho que não perdeu nada não, mas quando voltar a gente descobre junto.',
+                            nextId: 'uncertain_end',
+                            patienceDelta: -15,
+                            satisfactionDelta: -10,
+                            feedback: 'A incerteza gera ansiedade no cliente em momentos críticos.'
+                        }
+                    ]
+                },
+                neutral_reply_1: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: 'Não me importa quem hospeda! Eu paguei a vocês! Quero uma previsão clara de retorno em minutos, não desculpas técnicas!',
+                    options: [
+                        {
+                            text: 'Compreendo. Nosso sistema redundante assumiu e a plataforma deve restabelecer totalmente em no máximo 15 minutos. Estou acompanhando pessoalmente.',
+                            nextId: 'good_reply_1',
+                            patienceDelta: +15,
+                            satisfactionDelta: +15,
+                            feedback: 'Boa recuperação! Apresentou solução clara e assumiu responsabilidade.'
+                        }
+                    ]
+  },
+                catastrophe: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: '[LIGAÇÃO DESLIGADA BRUSCAMENTE] - O cliente cancelou o contrato e encaminhou notificação extrajudicial.',
+                    isEnd: true,
+                    finalScore: 10,
+                    summary: 'Resultado: Crise Não Contida. Treine gestão de conflitos e comunicação não-violenta (CNV).'
+                },
+                success_end: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: 'Excelente, acabou de voltar ao ar aqui! Agradeço a agilidade e o profissionalismo em resolver meu problema. Parabéns pela postura.',
+                    isEnd: true,
+                    finalScore: 100,
+                    summary: 'Resultado de Excelência! Você acalmou o cliente, garantiu a integridade técnica e fidelizou a conta.'
+                },
+                uncertain_end: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: 'O sistema voltou, mas vou solicitar uma auditoria externa na conta de vocês para avaliar nossa permanência no próximo mês.',
+                    isEnd: true,
+                    finalScore: 50,
+                    summary: 'Resultado Parcial: O problema técnico resolveu, mas a relação de confiança ficou abalada por falta de convicção.'
+                },
+                recovery_attempt: {
+                    speaker: 'Roberto (Diretor de Operações)',
+                    message: 'O sistema reestabeleceu, mas exigirei um relatório detalhado de causa raiz (RCA) do incidente no meu e-mail até o fim do dia.',
+                    isEnd: true,
+                    finalScore: 65,
+                    summary: 'Resultado Aceitável: Você conseguiu salvar o atendimento após um início turbulento.'
+                }
+            }
+        };
+
+        const CRISIS_PROJECT_SIM = {
+            title: 'Simulador Executivo: Lançamento do Projeto Nexus',
+            subtitle: 'Tome decisões estratégicas semanais equilibrando Orçamento, Prazo, Moral da Equipe e Qualidade.',
+            initialStats: {
+                week: 1,
+                maxWeeks: 4,
+                budget: 100000,
+                morale: 90,
+                quality: 85,
+                progress: 25
+            },
+            weeksData: [
+                {
+                    week: 1,
+                    title: 'Semana 1: Escopo Creep & Mudança de Requisitos',
+                    event: 'O cliente solicitou uma mudança relevante de escopo no meio do desenvolvimento inicial, querendo adicionar relatórios com IA avançada sem aumentar o contrato.',
+                    choices: [
+                        {
+                            label: 'Aceitar a mudança para agradar o cliente, fazendo a equipe trabalhar horas extras.',
+                            impact: { budget: -10000, morale: -20, quality: +10, progress: +20 },
+                            analysis: 'Aumenta a qualidade entregue, mas reduz a moral do time devido ao desgaste e consome orçamento.'
+                        },
+                        {
+                            label: 'Negociar o adiamento da funcionalidade para uma versão 2.0 pós-lançamento.',
+                            impact: { budget: 0, morale: +5, quality: 0, progress: +25 },
+                            analysis: 'Decisão equilibrada de gestão de projetos (Scope Management). Mantém o time engajado e o prazo em dia.'
+                        },
+                        {
+                            label: 'Contratar consultoria terceirizada urgente para absorver o novo módulo.',
+                            impact: { budget: -25000, morale: 0, quality: +15, progress: +30 },
+                            analysis: 'Acelera a entrega, mas reduz significativamente a margem de lucro com custos extras.'
+                        }
+                    ]
+                },
+                {
+                    week: 2,
+                    title: 'Semana 2: Bug Crítico em Produção',
+                    event: 'Um bug severo de vazamento de memória foi detectado nos testes de carga. O lançamento oficial é na próxima semana.',
+                    choices: [
+                        {
+                            label: 'Lançar no prazo assim mesmo e corrigir com patches posteriores em background.',
+                            impact: { budget: -5000, morale: -10, quality: -30, progress: +25 },
+                            analysis: 'Risco altíssimo! Lançar com bugs compromete gravemente a qualidade e gera suporte emergencial caro.'
+                        },
+                        {
+                            label: 'Pausar novos recursos e colocar 100% da equipe em força-tarefa de correção.',
+                            impact: { budget: -8000, morale: -5, quality: +20, progress: +15 },
+                            analysis: 'Boa escolha técnica. Garante a estabilidade do produto sacrificando um pouco a velocidade.'
+                        }
+                    ]
+                },
+                {
+                    week: 3,
+                    title: 'Semana 3: Turn-over e Burnout do Líder Técnico',
+                    event: 'O desenvolvedor principal do projeto declarou exaustão e ameaça pedir demissão devido à pressão acumulada.',
+                    choices: [
+                        {
+                            label: 'Oferecer bônus financeiro substancial e redistribuir demandas para aliviar a carga.',
+                            impact: { budget: -15000, morale: +25, quality: +5, progress: +20 },
+                            analysis: 'Investir nas pessoas recupera a moral da equipe e retém o conhecimento crítico do projeto.'
+                        },
+                        {
+                            label: 'Exigir o cumprimento das entregas alegando compromisso contratual assinado.',
+                            impact: { budget: 0, morale: -35, quality: -20, progress: +5 },
+                            analysis: 'Gestão tóxica! A moral despenca, aumenta a rotatividade e cai drasticamente a qualidade.'
+                        }
+                    ]
+                },
+                {
+                    week: 4,
+                    title: 'Semana 4: Dia do Lançamento Oficial (Go-Live)',
+                    event: 'O sistema está pronto para ser liberado para 50.000 usuários simultâneos no mercado.',
+                    choices: [
+                        {
+                            label: 'Realizar lançamento gradativo (Canary Release) para 10% dos usuários por dia.',
+                            impact: { budget: -2000, morale: +10, quality: +15, progress: +15 },
+                            analysis: 'Estratégia de elite! Minimiza riscos operacionais e garante excelente experiência de uso.'
+                        },
+                        {
+                            label: 'Liberar para 100% dos usuários de uma vez com evento festivo de lançamento.',
+                            impact: { budget: -10000, morale: +5, quality: -10, progress: +15 },
+                            analysis: 'Estratégia Big Bang com maior risco de gargalos de infraestrutura.'
+                        }
+                    ]
+                }
+            ]
+        };
+
+        const Navbar = ({ activeTab, setActiveTab, userXP, darkMode, setDarkMode }) => {
+            return (
+                <nav className="bg-slate-900 text-white sticky top-0 z-50 border-b border-slate-800 shadow-lg">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between h-16">
+                            <div className="flex items-center space-x-3 cursor-pointer" onClick={() => { soundEngine.playClick(); setActiveTab('hub'); }}>
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-corp-600 to-indigo-500 flex items-center justify-center font-extrabold text-xl text-white shadow-md">
+                                    <i className="fa-solid fa-graduation-cap"></i>
+                                </div>
+                                <div>
+                                    <span className="font-extrabold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-corp-100">
+                                        Treinamento
+                                    </span>
+                                    <span className="block text-[10px] text-slate-400 font-medium uppercase tracking-wider">
+                                        Treinamento & Simulações
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="hidden md:flex items-center space-x-1">
+                                {[
+                                    { id: 'hub', label: 'Hub de Simulações', icon: 'fa-cubes' },
+                                    { id: 'phishing', label: 'CyberShield (E-mail)', icon: 'fa-shield-halved' },
+                                    { id: 'dialogue', label: 'Simulador Atendimento', icon: 'fa-comments' },
+                                    { id: 'project', label: 'Gestão de Crise', icon: 'fa-chart-line' },
+                                    { id: 'certificate', label: 'Meu Certificado', icon: 'fa-award' }
+                                ].map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => { soundEngine.playClick(); setActiveTab(tab.id); }}
+                                        className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center space-x-2 ${
+                                            activeTab === tab.id
+                                                ? 'bg-corp-600 text-white shadow-sm'
+                                                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                                        }`}
+                                    >
+                                        <i className={`fa-solid ${tab.icon} text-xs`}></i>
+                                        <span>{tab.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="flex items-center space-x-4">
+                                <div className="flex items-center space-x-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-full">
+                                    <i className="fa-solid fa-trophy text-amber-400 text-sm animate-bounce"></i>
+                                    <span className="text-xs font-bold text-slate-200">{userXP} XP</span>
+                                </div>
+
+                                <button
+                                    onClick={() => { soundEngine.playClick(); setDarkMode(!darkMode); }}
+                                    className="p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors"
+                                    title="Alternar Tema"
+                                >
+                                    <i className={`fa-solid ${darkMode ? 'fa-sun text-amber-300' : 'fa-moon text-indigo-300'}`}></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+
+        const HubDashboard = ({ onSelectSim, userXP, completedSims }) => {
+            return (
+                <div className="space-y-8 animate-pop">
+                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-corp-900 via-slate-900 to-corp-950 p-8 text-white shadow-xl border border-slate-800">
+                        <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-10 pointer-events-none flex items-center justify-center">
+                            <i className="fa-solid fa-vr-cardboard text-[200px]"></i>
+                        </div>
+                        <div className="relative z-10 max-w-2xl space-y-4">
+                            <span className="inline-block px-3 py-1 bg-corp-500/20 border border-corp-400/30 text-corp-300 rounded-full text-xs font-semibold uppercase tracking-wider">
+                                Ambiente Interativo de Imersão
+                            </span>
+                            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                                Desenvolva competências reais através de simulações vivas
+                            </h1>
+                            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+                                Enfrente situações autênticas do ambiente corporativo: identifique ataques de segurança em caixas de entrada reais, gerencie crises com clientes exigentes e tome decisões sob pressão.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="glass-panel rounded-2xl p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-300 border hover:border-corp-500 group">
+                            <div>
+                                <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 dark:text-blue-400 flex items-center justify-center text-xl font-bold mb-4 group-hover:scale-110 transition-transform">
+                                    <i className="fa-solid fa-inbox"></i>
+                                </div>
+                                <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 rounded-md">
+                                        Segurança & LGPD
+                                    </span>
+                                    {completedSims.phishing && (
+                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center">
+                                            <i className="fa-solid fa-circle-check mr-1"></i> Concluído
+                                        </span>
+                                    )}
+                                </div>
+                                <h3 className="text-xl font-bold mb-2 group-hover:text-corp-600 transition-colors">
+                                    CyberShield: Simulador de E-mail
+                                </h3>
+                                <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                                    Inspecione e-mails corporativos recebidos. Identifique tentativas de engenharia social, phishing e spear-phishing antes de clicar.
+                                </p>
+                            </div>
+                            <button
+                                onClick={() => { soundEngine.playClick(); onSelectSim('phishing'); }}
+                                className="w-full py-3 bg-slate-900 hover:bg-corp-600 text-white rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center space-x-2 shadow-md"
+                            >
+                                <span>Iniciar Simulação de Caixa de Entrada</span>
+                                <i className="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div className="glass-panel rounded-2xl p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-300 border hover:border-corp-500 group">
+                            <div>
+                                <div className="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-500 dark:text-purple-400 flex items-center justify-center text-xl font-bold mb-4 group-hover:scale-110 transition-transform">
+                                    <i className="fa-solid fa-comments"></i>
+                                </div>
+                                <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50 px-2.5 py-1 rounded-md">
+                                        Soft Skills & Crise
+                                    </span>
+                                    {completedSims.dialogue && (
+                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center">
+                                            <i className="fa-solid fa-circle-check mr-1"></i> Concluído
+                                        </span>
+                                    )}
+                                </div>
+                                <h3 className="text-xl font-bold mb-2 group-hover:text-corp-600 transition-colors">
+                                    Roleplay: Atendimento em Crise
+                                </h3>
+                                <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                                    Simule uma chamada crítica de um cliente irritado com queda do serviço. Suas respostas alteram em tempo real o humor do interlocutor.
+                                </p>
+                            </div>
+                            <button
+                                onClick={() => { soundEngine.playClick(); onSelectSim('dialogue'); }}
+                                className="w-full py-3 bg-slate-900 hover:bg-corp-600 text-white rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center space-x-2 shadow-md"
+                            >
+                                <span>Iniciar Diálogo Interativo</span>
+                                <i className="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div className="glass-panel rounded-2xl p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-300 border hover:border-corp-500 group">
+                            <div>
+                                <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 dark:text-amber-400 flex items-center justify-center text-xl font-bold mb-4 group-hover:scale-110 transition-transform">
+                                    <i className="fa-solid fa-chart-pie"></i>
+                                </div>
+                                <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-md">
+                                        Liderança Executiva
+                                    </span>
+                                    {completedSims.project && (
+                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center">
+                                            <i className="fa-solid fa-circle-check mr-1"></i> Concluído
+                                        </span>
+                                    )}
+                                </div>
+                                <h3 className="text-xl font-bold mb-2 group-hover:text-corp-600 transition-colors">
+                                    Gestão Estratégica Nexus
+                                </h3>
+                                <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
+                             
+              
+                            <div>
+                                <div className="pb-4 mb-6 border-b border-slate-200 dark:border-slate-800">
+                                    <div className="flex justify-between items-start mb-3">
+                                        <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-snug">
+                                            {currentEmail.subject}
+                                        </h3>
+                                        <button
+                                            onClick={() => setShowHeaderDetails(!showHeaderDetails)}
+                                            className="text-xs text-corp-600 dark:text-corp-400 font-medium underline flex items-center"
+                                        >
+                                            <i className="fa-solid fa-code mr-1"></i>
+                                            {showHeaderDetails ? 'Ocultar Cabeçalho Técnico' : 'Inspecionar Cabeçalho Técnico'}
+                                        </button>
+                                    </div>
+
+                                    {showHeaderDetails && (
+                                        <div className="bg-slate-900 text-slate-300 p-3 rounded-lg text-xs font-mono mb-4 border border-slate-700 animate-pop">
+                                            <div><strong>From:</strong> {currentEmail.senderName} &lt;{currentEmail.realEmail}&gt;</div>
+                                            <div><strong>Return-Path:</strong> &lt;{currentEmail.realEmail}&gt;</div>
+                                            <div><strong>Authentication:</strong> SPF: Pass | DKIM: Fail (Domain Mismatch)</div>
+                                        </div>
+                                    )}
+
+                                    <div className="flex items-center space-x-3">
+                                        <div className="w-10 h-10 rounded-full bg-corp-600 text-white flex items-center justify-center font-bold text-sm">
+                                            {currentEmail.senderName.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <div className="text-sm font-bold text-slate-900 dark:text-white">
+                                                {currentEmail.senderName}
+                                            </div>
+                                            <div className="text-xs text-slate-500 dark:text-slate-400">
+                                                De: <span className="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">{currentEmail.senderEmail}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="prose dark:prose-invert text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed mb-8">
+                                    {currentEmail.body}
+                                </div>
+                            </div>
+
+                            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+                                {!userActions[currentEmail.id] ? (
+                                    <div>
+                                        <span className="block text-xs font-bold uppercase text-slate-400 mb-3 tracking-wider">
+                                            Qual é a sua ação de segurança corporativa?
+                                        </span>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <button
+                                                onClick={() => handleAction(currentEmail.id, 'phishing')}
+                                                className="px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center space-x-2"
+                                            >
+                                                <i className="fa-solid fa-triangle-exclamation"></i>
+                                                <span>Reportar como Phishing</span>
+                                            </button>
+
+                                            <button
+                                                onClick={() => handleAction(currentEmail.id, 'delete')}
+                                                className="px-4 py-3 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center space-x-2"
+                                            >
+                                                <i className="fa-solid fa-trash"></i>
+                                                <span>Excluir Mensagem</span>
+                                            </button>
+
+                                            <button
+                                                onClick={() => handleAction(currentEmail.id, 'legitimate')}
+                                                className="px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center space-x-2"
+                                            >
+                                                <i className="fa-solid fa-circle-check"></i>
+                                                <span>Aprovar (Legítimo)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className={`p-4 rounded-xl border animate-pop ${
+                                        userActions[currentEmail.id].isCorrect
+                                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                                            : 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-800 text-red-900 dark:text-red-200'
+                                    }`}>
+                                        <div className="flex items-center space-x-2 font-bold mb-2">
+                                            <i className={`fa-solid text-lg ${userActions[currentEmail.id].isCorrect ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-red-600'}`}></i>
+                                            <span>
+                                                {userActions[currentEmail.id].isCorrect ? 'Decisão Correta!' : 'Atenção: Decisão Incorreta!'}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs sm:text-sm leading-relaxed mb-2">
+                                            {currentEmail.explanation}
+                                        </p>
+                                        {currentEmail.redFlags.length > 0 && (
+                                            <div className="mt-2 text-xs">
+                                                <strong>Indícios de Ameaça (Red Flags):</strong>
+                                                <ul className="list-disc list-inside mt-1 space-y-0.5">
+                                                    {currentEmail.redFlags.map((flag, i) => (
+                                                        <li key={i}>{flag}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const DialogueSimulator = ({ onFinish }) => {
+            const [dialogueState, setDialogueState] = useState({ ...DIALOGUE_SIM_DATA.initialState });
+            const [history, setHistory] = useState([]);
+            const currentNode = DIALOGUE_SIM_DATA.nodes[dialogueState.nodeId];
+
+            const handleOptionClick = (option) => {
+                soundEngine.playClick();
+
+                const newPatience = Math.min(100, Math.max(0, dialogueState.patience + option.patienceDelta));
+                const newSatisfaction = Math.min(100, Math.max(0, dialogueState.satisfaction + option.satisfactionDelta));
+
+                let newStatus = 'Estável';
+                if (newPatience < 30) newStatus = 'Crítico / Irritado';
+                else if (newSatisfaction > 70) newStatus = 'Satisfeito e Calmo';
+
+                setHistory([...history, {
+                    speaker: currentNode.speaker,
+                    message: currentNode.message,
+                    userChoice: option.text,
+                    feedback: option.feedback
+                }]);
+
+                const nextNode = DIALOGUE_SIM_DATA.nodes[option.nextId];
+
+                setDialogueState({
+                    patience: newPatience,
+                    satisfaction: newSatisfaction,
+                    status: newStatus,
+                    nodeId: option.nextId
+                });
+
+                if (nextNode && nextNode.isEnd) {
+                    soundEngine.playSuccess();
+                    onFinish('dialogue', nextNode.finalScore);
+                }
+            };
+
+            const resetSim = () => {
+                setDialogueState({ ...DIALOGUE_SIM_DATA.initialState });
+                setHistory([]);
+            };
+
+            return (
+                <div className="space-y-6 animate-pop">
+                    <div className="bg-slate-900 text-white p-6 rounded-2xl shadow-lg border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center">
+                        <div>
+                            <span className="text-xs font-bold text-purple-400 uppercase tracking-widest">Simulador de Soft Skills & Gestão de Crise</span>
+                            <h2 className="text-2xl font-extrabold mt-1">{DIALOGUE_SIM_DATA.title}</h2>
+                        </div>
+                        <button
+                            onClick={resetSim}
+                            className="mt-3 md:mt-0 text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg text-slate-300 transition-colors"
+                        >
+                            <i className="fa-solid fa-rotate-right mr-1"></i> Reiniciar Diálogo
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="glass-panel p-4 rounded-xl border flex items-center space-x-4">
+                            <div className="w-12 h-12 rounded-full bg-red-500 text-white flex items-center justify-center font-bold text-lg">
+                                <i className="fa-solid fa-user-tie"></i>
+                            </div>
+                            <div>
+                                <span className="text-xs text-slate-400 font-semibold block uppercase">Humor do Cliente</span>
+                                <span className="font-extrabold text-sm text-slate-800 dark:text-slate-100">{dialogueState.status}</span>
+                            </div>
+                        </div>
+
+                        <div className="glass-panel p-4 rounded-xl border flex flex-col justify-center">
+                            <div className="flex justify-between text-xs font-bold mb-1">
+                                <span className="text-slate-500">Nível de Paciência</span>
+                                <span>{dialogueState.patience}%</span>
+                            </div>
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                                <div className="bg-red-500 h-full transition-all duration-500" style={{ width: `${dialogueState.patience}%` }}></div>
+                            </div>
+                        </div>
+
+                        <div className="glass-panel p-4 rounded-xl border flex flex-col justify-center">
+                            <div className="flex justify-between text-xs font-bold mb-1">
+                                <span className="text-slate-500">Nível de Satisfação</span>
+                                <span>{dialogueState.satisfaction}%</span>
+                            </div>
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                                <div className="bg-emerald-500 h-full transition-all duration-500" style={{ width: `${dialogueState.satisfaction}%` }}></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="glass-panel rounded-2xl p-6 border space-y-6 min-h-[400px] flex flex-col justify-between">
+                        <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                            {history.map((h, i) => (
+                                <div key={i} className="space-y-2 border-b pb-3 border-slate-200 dark:border-slate-800">
+                                    <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 max-w-2xl text-xs sm:text-sm">
+                                        <strong className="block text-corp-600 dark:text-corp-400 mb-1">{h.speaker}:</strong>
+                                        {h.message}
+                                    </div>
+                                    <div className="p-3.5 rounded-xl bg-corp-600 text-white max-w-2xl ml-auto text-xs sm:text-sm">
+                                        <strong className="block text-corp-200 mb-1">Sua Resposta:</strong>
+                                        {h.userChoice}
+                                    </div>
+                                    <div className="text-[11px] text-amber-600 dark:text-amber-400 italic bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg">
+                                        <i className="fa-solid fa-lightbulb mr-1"></i> Feedback: {h.feedback}
+                                    </div>
+                                </div>
+                            ))}
+
+                            {!currentNode.isEnd ? (
+                                <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 border-l-4 border-corp-500 animate-pop">
+                                    <span className="block font-bold text-xs text-corp-600 dark:text-corp-400 mb-1">{currentNode.speaker}</span>
+                                    <p className="text-sm sm:text-base font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
+                                        "{currentNode.message}"
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 to-corp-950 text-white text-center space-y-3 animate-pop">
+                                    <i className="fa-solid fa-flag-checkered text-3xl text-corp-400"></i>
+                                    <h3 className="text-2xl font-bold">{currentNode.summary}</h3>
+                                    <p className="text-xs text-slate-300">Pontuação final nesta simulação: {currentNode.finalScore} / 100 XP</p>
+                                </div>
+                            )}
+                        </div>
+
+                        {!currentNode.isEnd && (
+                            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                                <span className="block text-xs font-bold uppercase text-slate-400 tracking-wider">
+                                    Escolha sua resposta profissional:
+                                </span>
+                                <div className="space-y-2">
+                                    {currentNode.options.map((opt, idx) => (
+                                        <button
+                                            key={idx}
+                                            onClick={() => handleOptionClick(opt)}
+                                            className="w-full text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-corp-500 hover:bg-corp-50 dark:hover:bg-corp-950/50 transition-all duration-150 text-xs sm:text-sm font-medium flex items-center justify-between group"
+                                        >
+                                            <span className="pr-4">{opt.text}</span>
+                                            <i className="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-corp-500 transition-colors"></i>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const ProjectSimulator = ({ onFinish }) => {
+            const [simData, setSimData] = useState({ ...CRISIS_PROJECT_SIM.initialStats });
+            const [historyLogs, setHistoryLogs] = useState([]);
+            const [isCompleted, setIsCompleted] = useState(false);
+
+            const currentWeekData = CRISIS_PROJECT_SIM.weeksData[simData.week - 1];
+
+            const handleDecision = (choice) => {
+                soundEngine.playClick();
+                const impact = choice.impact;
+
+                const newBudget = Math.max(0, simData.budget + impact.budget);
+                const newMorale = Math.min(100, Math.max(0, simData.morale + impact.morale));
+                const newQuality = Math.min(100, Math.max(0, simData.quality + impact.quality));
+                const newProgress = Math.min(100, simData.progress + impact.progress);
+
+                setHistoryLogs([
+                    ...historyLogs,
+                    {
+                        week: simData.week,
+                        title: currentWeekData.title,
+                        choiceLabel: choice.label,
+                        analysis: choice.analysis
+                    }
+                ]);
+
+                if (simData.week < CRISIS_PROJECT_SIM.weeksData.length) {
+                    setSimData({
+                        week: simData.week + 1,
+                        maxWeeks: simData.maxWeeks,
+                        budget: newBudget,
+                        morale: newMorale,
+                        quality: newQuality,
+                        progress: newProgress
+                    });
+                } else {
+                    setIsCompleted(true);
+                    soundEngine.playSuccess();
+                    onFinish('project', 200);
+                }
+            };
+
+            return (
+                <div className="space-y-6 animate-pop">
+                    <div className="bg-slate-900 text-white p-6 rounded-2xl shadow-lg border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center">
+                        <div>
+                            <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">Simulador Executivo de Projetos</span>
+                            <h2 className="text-2xl font-extrabold mt-1">{CRISIS_PROJECT_SIM.title}</h2>
+                        </div>
+                        <div className="mt-3 md:mt-0 text-xs bg-slate-800 px-3 py-2 rounded-lg font-bold">
+                            Semana {simData.week} de {simData.maxWeeks}
+                        </div>
+             
